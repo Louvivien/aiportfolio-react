@@ -31,23 +31,27 @@ input data, opening snapshot, optional closing snapshot/report and cash financia
 fingerprint. `performance_history` records before/after versions transactionally.
 `performance_inputs` remains untouched as the legacy 2026 source/archive.
 
-Cash is manually confirmed as one consolidated EUR total, including its date.
-For the live year, a previously confirmed balance in that year is reused when
-the financial-position fingerprint still matches and no flow edit requires a
-cash review. The original confirmation date is preserved; the unchanged-cash
-assumption is disclosed in the management view and JSON audit, and the return
-is indicative. Simply advancing a day does not blank the dashboard. This does
-not establish that unrecorded dividends, interest or fees did not occur. The application does
-not infer cash from incomplete broker histories, carry a closing cash balance
-forward as current cash, or automatically add deposits to an already inclusive
-balance. Changes to recorded financial positions or external flows require cash
-confirmation. Quote/name/fundamental refreshes do not invalidate cash.
+The live year uses the last dated consolidated EUR cash balance. When trades
+or flows change, the service estimates cash from that reference on each read.
+Deposits, promotions and sale proceeds increase it. Withdrawals and purchases
+reduce it. Internal transfers and excluded assets/accounts have no effect.
+The previous frozen closing balance can serve as the next year's starting point
+until a new balance is confirmed. Manual confirmation resets the reference.
+Legacy balances cover the whole confirmation day. New confirmations store
+same-day entries so subsequent trades or corrections that day apply only once.
+Earlier transactions are covered by the observed balance.
+
+The estimate uses recorded unit prices, quantities and historical FX at trade
+dates. Unrecorded income, charges, taxes or broker FX differences require an
+updated real balance. Missing trade inputs or FX and negative projected cash
+require review. The stored date and amount remain unchanged on reads. The
+annual audit includes the reference and signed changes in cash_evidence.projection.
+The return remains indicative when calculated with estimated cash.
 
 Flow edits require valid dates in the year, positive integer cents, unique IDs,
 a type and explicit internal/external classification. EUR conversion, if needed,
 must be performed before entering a flow. The scope is inherited; the existing
-NVIDIA inclusion and SOXL exclusion are preserved. This version does not provide
-a broker-account model or an automatic cash ledger.
+NVIDIA inclusion and SOXL exclusion are preserved.
 
 ## Closing a year
 

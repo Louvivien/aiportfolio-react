@@ -3,6 +3,7 @@ import { getDb } from './db.js';
 import { getPrices, getPriceHistory } from './priceService.js';
 import { loadFxRates } from './fxService.js';
 import { calculatePersonalPerformance } from './personalPerformance.js';
+import { cashEntries, projectCash } from './annualCash.js';
 import { parisDate, performancePositions, reconstructSecurities } from './personalPerformanceValuation.js';
 import { LEGACY_PERFORMANCE_ID, performanceYear, fail, financialPositions, positionsFingerprint, newAnnualInput, validateAnnualInputPatch, rolloverState } from './annualPerformance.js';
 
@@ -14,7 +15,7 @@ export async function annualState(year, db = getDb()) {
   const legacy = await db.collection('performance_inputs').findOne({ _id: LEGACY_PERFORMANCE_ID });
   return { _id: year, revision: 0, input: year === 2026 && legacy ? legacy : newAnnualInput(legacy?.performance_scope), persisted: false };
 }
-export async function securitiesSnapshot(docs, input, date, historical) {
+export async function securitiesSnapshot(docs, input, date, historical, market = {}) {
   const scoped = performancePositions(docs, input);
   const symbols = [...new Set(scoped.filter((d) => !d.api_url).map((d) => d.symbol))];
   const prices = await getPrices(symbols);
@@ -24,6 +25,7 @@ export async function securitiesSnapshot(docs, input, date, historical) {
     historical ? getPriceHistory(symbols, { period: `${Math.max(13, Math.ceil((Date.now() - Date.parse(date)) / (28 * 86400000)) + 1)}mo`, requiredDates }) : {},
     loadFxRates(),
   ]);
+  Object.assign(market, { prices, fx });
   return reconstructSecurities(scoped, prices, histories, fx, date, historical, input.opening_quotes, input.opening_inventory,
     { details: true, allowPreviousQuote: !oldOpening });
 }
@@ -37,15 +39,24 @@ export async function annualReport(year, state, docs, today = parisDate(), value
     : missingSnapshot(openingDate, 'Valider la clôture de l’année précédente.');
   if (state.opening_needs_review) opening = { ...opening, complete: false, missing_symbols: ['La clôture précédente a été réouverte ; valider sa nouvelle version.'] };
   const asOf = today < start ? start : today > end ? end : today;
-  const current = today >= start && today <= end ? await valueSecurities(docs, input, today, false)
+  const market = {};
+  const current = today >= start && today <= end ? await valueSecurities(docs, input, today, false, market)
     : missingSnapshot(asOf, today < start ? 'Année non commencée.' : 'Préparer et valider la clôture annuelle.');
   const fingerprint = positionsFingerprint(performancePositions(docs, input));
-  const needsCash = state.cash_needs_review || (state.cash_fingerprint && state.cash_fingerprint !== fingerprint);
-  if (needsCash) input.current_cash_eur = null;
+  const refreshCash = state.cash_needs_review || state.cash_fingerprint !== fingerprint ||
+    (input.current_cash_eur == null && state.opening_source_year);
+  let projection;
+  if (refreshCash && today === asOf) {
+    projection = projectCash(state, docs, asOf, market.prices ?? {}, market.fx ?? []);
+    input.current_cash_eur = projection.error ? null : projection.balance_eur;
+    if (!projection.error) {
+      input.current_cash_date = asOf;
+      input.current_cash_status = 'estimated';
+    }
+  }
   const report = calculatePersonalPerformance(input, opening, current, asOf, year, {
-    cashUnchanged: !needsCash && state.cash_fingerprint === fingerprint,
+    cashUnchanged: !refreshCash, projection,
   });
-  if (needsCash) report.missing.push('Les opérations ou flux ont changé : confirmer le solde global des liquidités.');
   if (today < start) report.missing.push('Année non commencée.');
   return { ...report, year, revision: state.revision, closed: false };
 }
@@ -102,8 +113,11 @@ export async function updateAnnualInput(year, body) {
     after.cash_needs_review = true;
   }
   if ('current_cash_eur' in patch) {
+    const day = cashEntries(docs, after.input, patch.current_cash_date, patch.current_cash_date);
+    if (day.error) fail(400, day.error);
+    after.cash_day_entries = day.entries;
     after.input.current_cash_status = 'user_confirmed';
-    after.cash_needs_review = false;
+    after.cash_needs_review = patch.current_cash_date < parisDate();
     after.cash_fingerprint = positionsFingerprint(performancePositions(docs, after.input));
   }
   await transaction((db, session) => storeVersion(db, state, after, 'edit_inputs', session));

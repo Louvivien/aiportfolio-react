@@ -31,7 +31,9 @@ export default function AnnualPerformanceManager({ year, onYear, onClose, onChan
   const [closeCash, setCloseCash] = useState(''), [preview, setPreview] = useState<AnnualClosePreview | null>(null), [updateNext, setUpdateNext] = useState(false), [reopen, setReopen] = useState(false);
   const dialog = useRef<HTMLDivElement>(null);
   const init = (value: AnnualManagement) => {
-    setData(value); setCash(value.input.current_cash_eur?.toString() ?? ''); setCashDate(value.input.current_cash_date ?? '');
+    setData(value);
+    setCash(value.report.cash_evidence?.projection ? '' : value.input.current_cash_eur?.toString() ?? '');
+    setCashDate(value.closed ? value.input.current_cash_date ?? '' : value.report.as_of);
     setOpeningCash(value.input.opening_cash_eur?.toString() ?? ''); setOpeningStatus(value.input.opening_cash_status ?? 'user_confirmed');
   };
   useEffect(() => {
@@ -56,6 +58,7 @@ export default function AnnualPerformanceManager({ year, onYear, onClose, onChan
     setFlowAmount(existing ? (existing.amount_cents / 100).toString() : '');
   };
   const disabled = busy || loading;
+  const projection = data?.report.cash_evidence?.projection;
   return <div className="overlay annual-overlay"><div className="modal annual-manager" role="dialog" aria-modal="true" aria-labelledby="annual-title" tabIndex={-1} ref={dialog}
     onKeyDown={(event) => {
       if (event.key === 'Escape' && !busy) onClose();
@@ -85,14 +88,14 @@ export default function AnnualPerformanceManager({ year, onYear, onClose, onChan
         <p>Achats, ventes, dividendes, intérêts et frais ne sont pas des flux externes. Un transfert entre les placements inclus est exclu du calcul.</p>
         <div className="annual-table"><table><thead><tr><th>Date</th><th>Mouvement</th><th>Montant</th><th>Traitement</th><th>Actions</th></tr></thead><tbody>
           {data.input.dated_movements.map((m) => <tr key={m.id}><td>{m.date}{!m.date_confirmed && ' (à confirmer)'}</td><td>{({ deposit: 'Versement', withdrawal: 'Retrait', promotion: 'Prime' })[m.direction]}</td><td>{money(m.amount_cents / 100)}</td><td>{m.external_to_combined_scope ? 'Externe' : 'Interne, exclu'}</td><td>
-            <button disabled={disabled || data.closed} onClick={() => startFlow(m)}>Modifier</button>{' '}<button disabled={disabled || data.closed} onClick={() => void run(() => save({ dated_movements: data.input.dated_movements.filter((v) => v.id !== m.id) }), 'Flux supprimé ; ancienne valeur conservée dans l’audit. Confirmer les espèces.')}>Supprimer</button>
+            <button disabled={disabled || data.closed} onClick={() => startFlow(m)}>Modifier</button>{' '}<button disabled={disabled || data.closed} onClick={() => void run(() => save({ dated_movements: data.input.dated_movements.filter((v) => v.id !== m.id) }), 'Flux supprimé. Ancienne valeur conservée dans l’audit.')}>Supprimer</button>
           </td></tr>)}</tbody></table></div>
         {!flow && <button disabled={disabled || data.closed || data.today < `${year}-01-01`} onClick={() => startFlow()}>Ajouter un flux</button>}
         {flow && <form onSubmit={(e) => { e.preventDefault(); void run(async () => {
           const amount = euros(flowAmount); if (amount <= 0) throw new Error('Le montant du flux doit être supérieur à zéro.');
           const updated = { ...flow, amount_cents: Math.round(amount * 100) };
           await save({ dated_movements: [...data.input.dated_movements.filter((m) => m.id !== flow.id), updated].sort((a, b) => a.date.localeCompare(b.date)) }); setFlow(null);
-        }, 'Flux enregistré. Confirmer le solde des espèces après ce mouvement.'); }}>
+        }, 'Flux enregistré. Calcul actualisé.'); }}>
           <label>Date<input type="date" min={`${year}-01-01`} max={data.today < `${year}-12-31` ? data.today : `${year}-12-31`} value={flow.date} onChange={(e) => setFlow({ ...flow, date: e.target.value })} required /></label>
           <label>Type<select value={flow.direction} onChange={(e) => setFlow({ ...flow, direction: e.target.value as PerformanceMovement['direction'] })}><option value="deposit">Versement</option><option value="withdrawal">Retrait</option><option value="promotion">Crédit promotionnel</option></select></label>
           <label>Montant (€)<input inputMode="decimal" value={flowAmount} onChange={(e) => setFlowAmount(e.target.value)} required /></label>
@@ -103,7 +106,15 @@ export default function AnnualPerformanceManager({ year, onYear, onClose, onChan
         </form>}
       </details>
       <details open><summary>Liquidités globales</summary>
-        <p>Le dernier solde connu est repris tant que les opérations et les flux enregistrés n’ont pas changé : aucune confirmation quotidienne n’est nécessaire. Sa date et cette hypothèse restent dans l’audit. Actualiser le solde après une opération, un dividende, des intérêts, des frais ou une taxe. Aucun flux n’est ajouté automatiquement au montant saisi. Il doit couvrir le même périmètre que les titres.</p>
+        {projection?.error ? <p role="alert" className="annual-error">{projection.error}. Vérifie les opérations ou renseigne ton solde réel.</p>
+          : projection && <><p><strong>Solde estimé au {data.report.as_of} · {money(projection.balance_eur)}</strong></p>
+            <details><summary>Détail du calcul des espèces</summary>
+              <p>Solde de départ au {projection.source_date} · {money(projection.source_eur)}</p>
+              <ul>{projection.entries?.map((e, i) => <li key={i}>{e.date} · {e.reversed && 'Annulation · '}
+                {({ buy: 'Achat', sell: 'Vente', deposit: 'Versement', withdrawal: 'Retrait', promotion: 'Prime' })[e.type]} {e.symbol}
+                {' · '}{e.delta_eur > 0 && '+'}{money(e.delta_eur)}</li>)}</ul>
+            </details></>}
+        {!data.closed && <p>Les achats, ventes et flux enregistrés depuis le dernier solde sont pris en compte automatiquement. Les transferts internes sont exclus. Si le solde réel diffère, par exemple après des frais ou des dividendes, saisis le total des espèces à la date choisie, opérations du jour comprises.</p>}
         <form onSubmit={(e) => { e.preventDefault(); void run(() => save({ current_cash_eur: euros(cash), current_cash_date: cashDate }), 'Solde des espèces confirmé.'); }}>
           <label>Total des espèces (€)<input inputMode="decimal" value={cash} onChange={(e) => setCash(e.target.value)} required disabled={disabled || data.closed} /></label>
           <label>Date du solde<input type="date" value={cashDate} min={`${year}-01-01`} max={data.today < `${year}-12-31` ? data.today : `${year}-12-31`} onChange={(e) => setCashDate(e.target.value)} required disabled={disabled || data.closed} /></label>

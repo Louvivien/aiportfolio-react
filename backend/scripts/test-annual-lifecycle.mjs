@@ -20,10 +20,21 @@ try {
   const nextDay = await annualReport(2026, fixture, [], '2026-10-15', valueSecurities);
   assert.equal(nextDay.indicative.net_gain_eur, 250);
   assert.equal(nextDay.current.cash_date, '2026-10-14');
-  const changedFlows = await annualReport(2026, { ...fixture, cash_needs_review: true }, [], '2026-10-15', valueSecurities);
-  assert.equal(changedFlows.indicative, null); assert.equal(changedFlows.net_gain_eur, null);
-  const changed = await annualReport(2026, fixture, [{ _id: 'a', symbol: 'TEST', quantity: 1, purchase_date: '2026-10-14' }], '2026-10-14', valueSecurities);
-  assert.equal(changed.net_gain_eur, null); assert.match(changed.missing.join(), /confirmer le solde/);
+  const deposit = { id: 'net', date: '2026-10-15', direction: 'deposit', currency: 'EUR', amount_cents: 4000, external_to_combined_scope: true, date_confirmed: true };
+  const funded = { ...fixture, input: { ...input, dated_movements: [deposit] }, cash_needs_review: true };
+  const changedFlows = await annualReport(2026, funded, [], '2026-10-15', valueSecurities);
+  assert.equal(changedFlows.current.cash_eur, 90);
+  assert.equal(changedFlows.indicative.net_gain_eur, 250);
+  const buy = { _id: 'a', symbol: 'TEST', quantity: 1, cost_price: 40, purchase_date: '2026-10-15' };
+  const invested = await annualReport(2026, funded, [buy], '2026-10-15', async (docs, inputs, date, historical, market) => {
+    market.prices = { TEST: { currency: 'EUR' } };
+    return { ...await valueSecurities(docs, inputs, date), known_value_eur: 1240 };
+  });
+  assert.equal(invested.current.cash_eur, 50);
+  assert.equal(invested.indicative.net_gain_eur, 250);
+  assert.equal(invested.cash_evidence.projection.entries.length, 2);
+  const changed = await annualReport(2026, fixture, [{ ...buy, cost_price: null }], '2026-10-15', valueSecurities);
+  assert.equal(changed.indicative, null); assert.match(changed.missing.join(), /confirmer le solde/);
   await assert.rejects(updateAnnualInput(2026, { revision: 0, patch: { opening_cash_eur: 0 } }), /changé/);
   await prepareNextYear(2026, 1);
   let next = await db.collection('performance_years').findOne({ _id: 2027 });

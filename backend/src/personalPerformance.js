@@ -41,7 +41,7 @@ export function solveXirr(flows) {
   return rate;
 }
 
-export function calculatePersonalPerformance(evidence, opening, current, asOf, year = 2026, { cashUnchanged = false } = {}) {
+export function calculatePersonalPerformance(evidence, opening, current, asOf, year = 2026, { cashUnchanged = false, projection } = {}) {
   if (!Number.isInteger(year) || year < 2000 || year > 2100) throw new Error('Année invalide.');
   const start = `${year}-01-01`;
   const openingDate = `${year - 1}-12-31`;
@@ -64,6 +64,8 @@ export function calculatePersonalPerformance(evidence, opening, current, asOf, y
   // and flows are unchanged since cash confirmation. Never rewrite its date.
   const cashCarriedForward = cashUnchanged && validDate(cashDate) && cashDate >= start && cashDate < asOf && amount(currentCash);
   const cashAvailable = amount(currentCash) && (cashDate === asOf || cashCarriedForward);
+  if (projection?.error) requireInput(projection.error + ' ou confirmer le solde global des liquidités.');
+  else if (projection) missing.push(`Espèces estimées au ${asOf} à partir de ${projection.source_eur.toFixed(2)} EUR au ${projection.source_date} et des opérations enregistrées. Les revenus, frais et taxes absents des saisies peuvent modifier le solde réel.`);
   if (cashCarriedForward)
     missing.push(`Hypothèse : le solde espèces du ${cashDate} (${currentCash.toFixed(2)} EUR) est repris inchangé au ${asOf}, sans modification des opérations ni des flux enregistrés. Les revenus ou frais non enregistrés peuvent nécessiter une mise à jour.`);
   if (evidence?.opening_cash_status === 'estimated')
@@ -96,7 +98,7 @@ export function calculatePersonalPerformance(evidence, opening, current, asOf, y
     }
     if (!validDate(movement.date)) { requireInput('La date de certains mouvements est manquante ou invalide.'); continue; }
     if (movement.date < start || movement.date > asOf) continue;
-    if (movement.date_confirmed !== true) missing.push('Confirmer les dates de crédit effectives des versements Bourse Direct ; les dates connues sont celles d’émission.');
+    if (movement.date_confirmed !== true) missing.push('Certaines dates de flux externes restent à confirmer. Les dates saisies sont utilisées pour le calcul.');
     const value = movement.amount_cents / 100;
     const key = movement.direction === 'deposit' ? 'personal_deposits_eur' : movement.direction === 'withdrawal' ? 'withdrawals_eur' : 'promotions_eur';
     totals[key] += value;
@@ -120,6 +122,7 @@ export function calculatePersonalPerformance(evidence, opening, current, asOf, y
     methodology: `XIRR des flux externes consolidés en EUR (Actual/365), converti en rendement effectif depuis le ${start}. La clôture du ${openingDate} constitue le capital initial. Primes traitées comme apports ; achats, ventes et transferts internes exclus. Dividendes, intérêts et frais inclus uniquement via les soldes réels. Gain = valeur finale − valeur initiale − versements + retraits − primes. Rendement effectif = (1 + XIRR)^(jours écoulés / 365) − 1.`,
   };
   if (cashCarriedForward) report.cash_evidence.carried_forward = { source_date: cashDate, valuation_date: asOf, assumption: 'unchanged_since_confirmation' };
+  if (projection) report.cash_evidence.projection = projection;
   if (blocked) return report;
   // Unconfirmed coverage and proxy credit dates allow only an explicitly
   // indicative result. Missing numerical inputs never allow a calculation.

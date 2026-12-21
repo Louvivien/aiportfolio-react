@@ -16,6 +16,16 @@ export interface PersonalPerformance {
   status: "complete" | "incomplete" | "unavailable";
   opening: PerformanceSnapshot;
   current: PerformanceSnapshot;
+  cash_evidence?: {
+    projection?: {
+      error?: string;
+      source_date?: string;
+      source_eur?: number;
+      balance_eur?: number;
+      entries?: { date: string; type: 'buy' | 'sell' | 'deposit' | 'withdrawal' | 'promotion';
+        symbol?: string; delta_eur: number; reversed: boolean }[];
+    };
+  };
   flows: {
     personal_deposits_eur: number;
     withdrawals_eur: number;
