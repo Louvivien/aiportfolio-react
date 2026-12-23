@@ -5,6 +5,7 @@ import monthlyReportsRouter from "./routes/monthlyReports.js";
 import positionsRouter from "./routes/positions.js";
 import tagsRouter from "./routes/tags.js";
 import performanceRouter from "./routes/performance.js";
+import portfolioConnectorRouter from "./routes/portfolioConnector.js";
 
 let appPromise;
 
@@ -19,6 +20,7 @@ async function buildApp() {
     res.json({ status: "ok", timestamp: new Date().toISOString() });
   });
 
+  app.use("/api/connector", portfolioConnectorRouter);
   app.use("/api/tags", tagsRouter);
   app.use("/api/monthly-reports", monthlyReportsRouter);
   app.use("/api/positions", positionsRouter);

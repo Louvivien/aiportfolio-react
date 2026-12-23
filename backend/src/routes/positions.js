@@ -1070,7 +1070,7 @@ router.delete("/:id", async (req, res, next) => {
   }
 });
 
-async function valuedDocuments() {
+export async function valuedDocuments() {
   const { positions } = getCollections();
   const docs = await positions.find().limit(1000).toArray();
   const [prices, apiPrices] = await Promise.all([
