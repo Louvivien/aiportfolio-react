@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { timingSafeEqual } from "node:crypto";
+import { createPublicKey, verify } from "node:crypto";
 import { valuedDocuments } from "./positions.js";
 import { getAnnualPerformance } from "../annualPerformanceService.js";
 import { buildTagSummary, tagMetricCoverage } from "../tagSummaryService.js";
@@ -28,16 +28,20 @@ const summarySnapshot = (record) => ({...pick(record,["date","known_value_eur","
 function safeAnnual(row) {
   return {...pick(row,["year","currency","period_start","opening_valuation_date","as_of","status","closed","annualized_xirr","effective_return_pct","net_gain_eur","methodology"]), opening:summarySnapshot(row.opening), current:summarySnapshot(row.current), flows:pick(row.flows,["personal_deposits_eur","withdrawals_eur","promotions_eur","net_personal_eur","net_capital_eur"]), missing:Array.isArray(row.missing)?row.missing.map(scalar):[], indicative:row.indicative?{...pick(row.indicative,["annualized_xirr","effective_return_pct","net_gain_eur"]),assumptions:Array.isArray(row.indicative.assumptions)?row.indicative.assumptions.map(scalar):[]}:null};
 }
-function validToken(expected, received) {
-  if (typeof expected !== "string" || expected.length < 32 || typeof received !== "string") return false;
-  const a = Buffer.from(`Bearer ${expected}`), b = Buffer.from(received);
-  return a.length === b.length && timingSafeEqual(a,b);
+// The private signing key lives only in the owner-private ChatGPT Site.
+const connectorPublicKey = createPublicKey({key: Buffer.from("MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAoEyHaBvN2UcafuBzeHXhaxB+G62u1wxoGj/dz/9l8seN4eI7JZffXLeZ+j4NYn9OkxPgk7h1J9kVD6RbgrgFKCoi24TRWI+Y1aEQ0/N/aKOizxsp6776QmNo7QY8H4H8J9Y8VV8HcvnqF34PBsTirjdrekLeRabOgVSeElES5scQExf2zekoGxznokwxmE83kzN9Mnm8D/P/5eZerNMFdiaSvQeaTut6L6zpxTSuXKqIrk33z3QLZlAM7GW7Czu0v7nGANP/XuOMRnqro9DFITXnLQaAmKgjPg922oVmPPVGlC7dwfjkWufCE4XLTW+MV+5mlDhw8SnfWRAnqoGWgQIDAQAB", "base64"), type: "spki", format:"der"});
+function validSignature(key, received, method, path, now) {
+  if(typeof received !== "string") return false;
+  const match=received.match(/^PortfolioSignature (\d{10})\.([A-Za-z0-9_-]{342})$/);
+  if(!match || Math.abs(Math.floor(now / 1000)-Number(match[1]))>30) return false;
+  try { return verify("sha256", Buffer.from(method+"\n"+path+"\n"+match[1]), key, Buffer.from(match[2], "base64url")); }
+  catch { return false; }
 }
-export function createPortfolioConnectorRouter({ load = valuedDocuments, loadAnnual = getAnnualPerformance, token = () => process.env.PORTFOLIO_CONNECTOR_TOKEN } = {}) {
+export function createPortfolioConnectorRouter({ load = valuedDocuments, loadAnnual = getAnnualPerformance, publicKey = connectorPublicKey, now = Date.now } = {}) {
   const router = Router();
   router.use((req,res,next) => {
     res.set("Cache-Control", "no-store, private");
-    if (!validToken(token(), req.get("Authorization"))) return res.status(401).json({detail:"Unauthorized"});
+    if (!validSignature(publicKey, req.get("Authorization"), req.method, req.path, now())) return res.status(401).json({detail:"Unauthorized"});
     if (req.method !== "GET") return res.status(405).json({detail:"Read-only connector"});
     next();
   });
