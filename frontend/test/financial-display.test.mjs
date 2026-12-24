@@ -28,7 +28,7 @@ const { default: SellPositionModal } = await import(await moduleUrl('../src/comp
 }));
 const { planSale } = await import('../../backend/src/salePlan.js');
 
-test('totals visibly identify partial numbers and name the incomplete records', () => {
+test('totals label partial numbers and keep diagnostic details collapsed below the figures', () => {
   const { totals } = buildPortfolioView([{ symbol: 'UNDATED', tags: [] }]);
   totals.plVsInvestAll = 123;
   const html = renderToStaticMarkup(React.createElement(TotalsPanel, { totals }));
@@ -37,6 +37,10 @@ test('totals visibly identify partial numbers and name the incomplete records', 
   assert.match(html, /UNDATED: Valuation unavailable/);
   assert.match(html, /Unavailable/);
   assert.match(html, /#64748b/); // Missing performance must not look positive.
+  assert.match(html, /<summary[^>]*>Data details<\/summary>/);
+  assert.doesNotMatch(html, /<details[^>]*\bopen(?:=|\s|>)/);
+  assert.ok(html.indexOf('Cost Basis (Open)') < html.indexOf('<details'));
+  assert.doesNotMatch(html, /Some records are incomplete/);
 });
 test('first tag table renders only tags with a positive known holding value', () => {
   const rows = [0, null, 100].map((value, index) => ({ tag: ['ClosedOnly', 'MissingValue', 'Active'][index], total_market_value: value,
