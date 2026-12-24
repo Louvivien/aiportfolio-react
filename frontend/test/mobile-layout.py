@@ -9,7 +9,14 @@ assert BASE_URL.startswith(("http://127.0.0.1:", "http://localhost:")), "Local f
 pos=[
  dict(id="test1",symbol="TEST.PA",display_name="Example long share name International Holdings",quantity=5,cost_price=100,current_price=120,previous_close=119,quote_date=str(date.today()),currency="EUR",tags=["AI","Growth"],purchase_date="2026-03-01",purchase_lots=[dict(id="l1",quantity=2,cost_price=90,purchase_date="2026-03-01"),dict(id="l2",quantity=3,cost_price=106.67,purchase_date="2026-04-01")]),
  dict(id="test2",symbol="ZZZZ.PA",display_name="Example second holding",quantity=2,cost_price=25,current_price=30,previous_close=29,quote_date=str(date.today()),currency="EUR",tags=["Growth"],purchase_date="2026-05-01")
+  ,dict(id="test3",symbol="SMALL.PA",display_name="Small slice with a very long company name visible in the legend",quantity=0.1,cost_price=40,current_price=50,previous_close=49,quote_date=str(date.today()),currency="EUR",tags=["Growth"],purchase_date="2026-05-01")
 ]
+for holding in pos:
+    cost=holding["quantity"]*holding["cost_price"]
+    value=holding["quantity"]*holding["current_price"]
+    gain=value-cost
+    period=dict(basis=cost,gain=gain,percent=(gain/cost)*100)
+    holding["valuation"]=holding["native_valuation"]=dict(currency="EUR",open_cost=cost,closed_cost=0,market_value=value,realized_pl=0,unrealized_pl=gain,total_pl=gain,intraday=period,ten_day=period,one_year=period)
 tag=[dict(tag="AI",total_quantity=5,total_market_value=600,total_unrealized_pl=100,intraday_change_pct=0.8,change_10d_pct=2,change_1y_pct=20),dict(tag="Growth",total_quantity=7,total_market_value=660,total_unrealized_pl=110,intraday_change_pct=0.9,change_10d_pct=3,change_1y_pct=21)]
 report=dict(status="complete",effective_return_pct=9.95,net_gain_eur=1772.69,as_of="2026-12-24",cash_evidence={},opening=dict(cash_eur=0,total_eur=100),missing=[],methodology="Example")
 manage=dict(report=report,input=dict(current_cash_eur=100,dated_movements=[],opening_cash_eur=0),today="2026-12-24",closed=False,years=[2026],revision=1,opening_snapshot={})
@@ -35,16 +42,21 @@ with sync_playwright() as pw:
         check(page,f"{width} overview")
         if width<500:
             page.locator(".mobile-nav a").filter(has_text="Positions").click()
-            assert page.locator(".position-row [data-field='value']").first.is_visible()
-            assert not page.locator(".position-row [data-field='quantity']").first.is_visible()
-            page.locator(".position-row .position-expand button").first.click()
-            assert page.locator(".position-row [data-field='quantity']").first.is_visible()
+            assert page.locator(".positions-table thead").is_visible()
+            assert page.locator(".position-row td").first.evaluate("(e)=>getComputedStyle(e.parentElement).display")=="table-row"
+            scroll=page.locator(".positions-table").locator("..")
+            assert scroll.evaluate("(e)=>e.scrollWidth>e.clientWidth")
+            scroll.evaluate("(e)=>e.scrollLeft=600")
+            assert page.locator(".position-row td").first.evaluate("(e)=>getComputedStyle(e).position")=="sticky"
+            scroll.evaluate("(e)=>e.scrollLeft=0")
+            page.get_by_role("button",name="Lots for TEST.PA").click()
             assert page.locator(".position-lot-row").count()==2
             check(page,f"{width} expanded")
-            page.locator("#mobile-position-sort").select_option("symbol")
-            page.get_by_role("button",name="Reverse sort direction").click()
+            page.get_by_role("button",name="Symbol",exact=True).click()
+            page.get_by_role("button",name="Symbol ▲",exact=True).click()
             assert page.locator(".position-row").first.inner_text().startswith("ZZZZ")
-            page.get_by_role("button",name="Edit TEST.PA").click()
+            page.get_by_role("button",name="Actions for TEST.PA").click()
+            page.get_by_role("button",name="Edit position",exact=True).click()
             page.locator(".modal-edit-position").wait_for()
             lot=page.locator(".purchase-lots-row").first
             assert lot.get_by_text("Cost price",exact=True).is_visible()
@@ -52,7 +64,8 @@ with sync_playwright() as pw:
             assert page.locator(".modal-edit-position").evaluate("(e)=>e.scrollWidth<=e.clientWidth+1")
             check(page,f"{width} edit")
             page.get_by_role("button",name="Cancel",exact=True).click()
-            page.get_by_role("button",name="Vendre TEST.PA").click()
+            page.get_by_role("button",name="Actions for TEST.PA").click()
+            page.locator(".mobile-position-action-modal").get_by_role("button",name="Vendre",exact=True).click()
             assert page.locator(".sale-modal").is_visible()
             check(page,f"{width} sell")
             page.get_by_role("button",name="Fermer",exact=True).click()
@@ -63,11 +76,18 @@ with sync_playwright() as pw:
             page.get_by_role("button",name="Fermer",exact=True).click()
             page.locator("#portfolio-add .section-header button").click()
             check(page,f"{width} add")
+            legend=page.locator(".portfolio-mix-card .pie-legend-item")
+            assert legend.count()==3
+            assert all(legend.nth(i).locator(".pie-legend-percent").is_visible() for i in range(3))
+            assert "Small slice with a very long company name" in legend.last.inner_text()
+            assert legend.last.evaluate("(e)=>e.scrollWidth<=e.clientWidth+1")
+            assert page.locator(".tag-summary-table thead").is_visible()
+            check(page,f"{width} complete legend")
         else:
-            assert page.locator(".mobile-sort").is_hidden()
-            assert page.locator(".position-row [data-field='quantity']").first.is_visible()
-            assert page.locator(".mobile-position-table thead").is_visible()
-            assert page.locator(".position-expand").first.is_hidden()
+            assert page.locator(".positions-table thead").is_visible()
+            assert page.locator(".mobile-position-controls").first.is_hidden()
+            assert page.locator(".pie-legend-percent").first.is_hidden()
         assert not errors,errors
         context.close()
     browser.close()
+

@@ -1353,9 +1353,8 @@ button {
 }
 
 
-/* Mobile keeps the same data, sorting and actions, but replaces wide tables
-   with readable cards. Desktop retains its existing dense comparison tables. */
-.mobile-only, .mobile-nav, .mobile-sort { display: none; }
+/* Preserve the original comparison tables on phones, with accessible touch controls. */
+.mobile-only, .mobile-nav, .mobile-scroll-hint, .mobile-position-controls, .pie-legend-percent { display: none; }
 .lot-mobile-field { display: contents; }
 .portfolio-overview { display: contents; }
 
@@ -1380,45 +1379,38 @@ button {
   .mobile-nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
   .mobile-nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 12px; color: #1d4ed8; background: #fff; border: 1px solid #dbeafe; border-radius: 10px; font-size: 13px; font-weight: 650; text-decoration: none; }
   .portfolio-overview { display: flex; flex-direction: column; min-width: 0; }
-  #portfolio-totals { order: -1; min-width: 0; }
+  #portfolio-totals { min-width: 0; }
   #portfolio-tags { min-width: 0; }
   .totals-primary { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; }
   .metric-card { min-width: 0; padding: 10px; }
   .metric-card h4 { font-size: 11px; }
   .metric-card p { font-size: clamp(15px,4vw,20px); }
   .totals-layout { gap: 8px; }
-  .mobile-sort { display: grid; grid-template-columns: max-content minmax(0,1fr) 44px; align-items: center; gap: 8px; margin: 0 0 12px; font-size: 13px; }
-  .mobile-sort select { min-width: 0; padding: 10px 6px; border: 1px solid #d1d5db; border-radius: 8px; background: white; }
-  .mobile-sort .btn { padding: 6px; }
-  .mobile-position-table, .mobile-tag-table, .mobile-position-table tbody, .mobile-tag-table tbody { display: block; width: 100%; }
-  .mobile-position-table thead, .mobile-tag-table thead { display: none; }
-  .mobile-position-table tbody .position-row, .mobile-position-table tbody .position-lot-row, .mobile-tag-table tbody tr {
-    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px 10px; margin-bottom: 10px; padding: 10px; border: 1px solid #e2e8f0; border-radius: 12px; background: #fff;
+  .mobile-scroll-hint { display: block; color: #64748b; font-size: 12px; margin: 0 0 8px; }
+  .mobile-table-scroll { width: 100%; max-width: 100%; -webkit-overflow-scrolling: touch; }
+  .mobile-table-scroll .table { width: max-content; min-width: 100%; }
+  .mobile-table-scroll .table thead tr th { padding: 8px 10px; }
+  .mobile-table-scroll .table tbody tr td { padding: 8px 10px; white-space: nowrap; overflow-wrap: normal; }
+  .mobile-table-scroll .table .table-header-btn { min-height: 44px; }
+  .mobile-table-scroll .table.mobile-sticky-first th:first-child,
+  .mobile-table-scroll .table.mobile-sticky-first td:first-child {
+    position: sticky; left: 0; z-index: 2; background: white; box-shadow: 1px 0 0 #e2e8f0;
+    max-width: 140px; white-space: normal; overflow-wrap: anywhere;
   }
-  .mobile-position-table tbody .position-row--expanded, .mobile-position-table tbody .position-lot-row { background: #f8fafc; }
-  .mobile-position-table tbody .position-lot-row { margin-left: 12px; border-left: 3px solid #93c5fd; }
-  .mobile-position-table tbody tr td, .mobile-tag-table tbody tr td { display: block; min-width: 0; padding: 4px 0; border: 0; white-space: normal; overflow-wrap: anywhere; font-size: 14px; }
-  .mobile-position-table td[data-label]::before, .mobile-tag-table td[data-label]::before {
-    content: attr(data-label); display: block; font-size: 11px; font-weight: 650; color: #64748b; line-height: 1.3; margin-bottom: 3px;
-  }
-  .mobile-position-table td[data-field="symbol"], .mobile-position-table td[data-field="name"],
-  .mobile-position-table td[data-field="indicator"], .mobile-position-table td[data-field="tags"],
-  .mobile-position-table td[data-field="actions"], .mobile-position-table .position-expand,
-  .mobile-tag-table td[data-label="Tag"] { grid-column: 1 / -1; }
-  .mobile-position-table td[data-field="symbol"] { font-size: 18px; font-weight: 700; }
-  .mobile-position-table td[data-field="name"] { font-size: 13px; color: #475569; }
-  .mobile-position-table td[data-field="symbol"]::before, .mobile-position-table td[data-field="name"]::before,
-  .mobile-position-table td[data-field="actions"]::before, .mobile-tag-table td[data-label="Tag"]::before { display: none; }
-  .mobile-position-table .position-row:not(.position-row--expanded) td[data-field]:not([data-field="symbol"]):not([data-field="name"]):not([data-field="value"]):not([data-field="pnl"]):not([data-field="pnlPct"]):not([data-field="intradayPct"]):not([data-field="actions"]) { display: none; }
-  .mobile-position-table .position-lot-row td:empty { display: none; }
-  .mobile-position-table .position-expand .btn { width: 100%; }
-  .mobile-position-table td[data-field="actions"] > div { flex-wrap: wrap; }
-  .mobile-position-table .lot-label { margin-left: 0; }
-  .mobile-position-table .stop-cell { flex-wrap: wrap; white-space: normal; }
-  .mobile-position-table .forum-popover { display: none; }
-  .indicator-pill, .indicator-pill-label { white-space: normal; max-width: 100%; }
-  .mobile-tag-table td[data-label="Tag"] .btn { width: 100%; text-align: left; }
+  .mobile-table-scroll .table.mobile-sticky-first .position-lot-row td:first-child,
+  .mobile-table-scroll .table.mobile-sticky-first .position-row--expanded td:first-child { background: #f8fafc; }
+  .mobile-table-scroll .tag-summary-table td:first-child .btn { max-width: 130px; overflow-wrap: anywhere; }
+  .mobile-position-controls { display: flex; align-items: center; gap: 4px; margin-top: 6px; }
+  .mobile-position-controls .btn { font-size: 12px; padding: 6px; min-height: 44px; }
+  .mobile-position-controls .icon-button { min-width: 44px; width: 44px; flex-shrink: 0; }
+  .mobile-position-action-buttons { display: grid; gap: 10px; }
+  .mobile-table-scroll .forum-popover { display: none; }
+  .portfolio-mix-card .chart-container { height: 320px !important; }
+  .portfolio-mix-card .pie-slice-label { display: none; }
+  .portfolio-mix-card .pie-legend { display: grid; grid-template-columns: minmax(0,1fr); gap: 6px; justify-content: stretch; }
+  .portfolio-mix-card .pie-legend-item { display: grid; grid-template-columns: 12px minmax(0,1fr) max-content; gap: 8px; align-items: center; min-width: 0; padding: 7px 2px; border-bottom: 1px solid #f3f4f6; }
+  .portfolio-mix-card .pie-legend-name { overflow-wrap: anywhere; white-space: normal; }
+  .pie-legend-percent { display: inline; font-variant-numeric: tabular-nums; font-weight: 650; color: #334155; }
   .mobile-only { display: inline; }
   .overlay { padding: 8px; align-items: center; }
   .modal, .modal.modal-wide, .modal.modal-edit-position, .modal.sale-modal, .modal.annual-manager {

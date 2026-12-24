@@ -65,8 +65,9 @@ export default function PositionsPie({ rows }: PositionsPieProps) {
         label: entry.label,
         symbol: entry.symbol,
         color: PIE_COLORS[index % PIE_COLORS.length],
+        percent: totalValue > 0 ? (entry.value / totalValue) * 100 : 0,
       })),
-    [data],
+    [data, totalValue],
   );
 
   const renderLabel = ({
@@ -89,6 +90,7 @@ export default function PositionsPie({ rows }: PositionsPieProps) {
     const labelText = `${display} ${(percent * 100).toFixed(1)}%`;
     return (
       <text
+        className="pie-slice-label"
         x={x}
         y={y}
         textAnchor={textAnchor === "start" || textAnchor === "end" ? textAnchor : "middle"}
@@ -104,7 +106,7 @@ export default function PositionsPie({ rows }: PositionsPieProps) {
   };
 
   return (
-    <div className="card">
+    <div className="card portfolio-mix-card">
       <div className="section-header">
         <h2>Portfolio Mix</h2>
       </div>
@@ -155,7 +157,8 @@ export default function PositionsPie({ rows }: PositionsPieProps) {
                 title={item.symbol ? `${item.label} (${item.symbol})` : item.label}
               >
                 <span className="pie-legend-swatch" style={{ backgroundColor: item.color }} />
-                {item.label}
+                <span className="pie-legend-name">{item.label}</span>
+                <span className="pie-legend-percent">{item.percent.toFixed(1)}%</span>
               </span>
             ))}
           </div>

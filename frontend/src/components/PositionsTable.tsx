@@ -265,6 +265,7 @@ export function PositionsTable({
   const hideForumTimerRef = useRef<number | null>(null);
   const [columns, setColumns] = useState<PositionsColumns>(() => loadColumns());
   const [expandedRows, setExpandedRows] = useState<Record<string, boolean>>({});
+  const [mobileActionRow, setMobileActionRow] = useState<PositionRow | null>(null);
   const [indicatorDetail, setIndicatorDetail] = useState<{
     position: Position;
     indicator: StockIndicatorResult;
@@ -519,24 +520,10 @@ export function PositionsTable({
             </label>
           </div>
         </details>
-        <div className="mobile-sort">
-          <label htmlFor="mobile-position-sort">Sort by</label>
-          <select id="mobile-position-sort" value={sortConfig.column ?? ""} onChange={(event) => {
-            if (event.target.value) onChangeSort(event.target.value as SortableColumn);
-            else onResetSort();
-          }}>
-            <option value="">Default order</option>
-            {columnMeta.filter(({ key }) => columns[key]).map(({ key, label }) => (
-              <option key={key} value={key}>{label}</option>
-            ))}
-          </select>
-          <button type="button" className="btn secondary" disabled={!sortConfig.column} onClick={() => {
-            if (sortConfig.column) onChangeSort(sortConfig.column);
-          }} aria-label="Reverse sort direction">{sortConfig.direction === "asc" ? "↑" : "↓"}</button>
-        </div>
-        <div className="positions-scroll" style={{ overflowX: "auto" }}>
-          <table className="table mobile-position-table" role="table">
-            <thead role="rowgroup">
+        <p className="mobile-scroll-hint">Swipe horizontally to see all columns.</p>
+        <div className="mobile-table-scroll" style={{ overflowX: "auto" }}>
+          <table className={classNames("table positions-table", { "mobile-sticky-first": columns.symbol })}>
+            <thead>
               <tr>
                 {columnMeta
                   .filter(({ key }) => columns[key])
@@ -557,7 +544,7 @@ export function PositionsTable({
                 {columns.actions && <th>Actions</th>}
               </tr>
             </thead>
-            <tbody role="rowgroup">
+            <tbody>
               {sortedRows.map((row) => {
                 const { position } = row;
                 const isCustomApi = Boolean(position.api_url);
@@ -616,7 +603,6 @@ export function PositionsTable({
                 return (
                   <Fragment key={rowKey}>
                   <tr
-                    role="row"
                     className={classNames("position-row", {
                       "position-row--expanded": isExpanded,
                     })}
@@ -626,7 +612,7 @@ export function PositionsTable({
                     onKeyDown={(event) => handleRowKeyDown(event, rowKey)}
                   >
                     {columns.symbol && (
-                      <td role="cell" data-field="symbol" data-label="Symbol">
+                      <td>
                         {isCustomApi && position.api_url ? (
                           <a
                             href={position.api_url}
@@ -663,16 +649,22 @@ export function PositionsTable({
                           </div>
                         )}
                         {closed && <span className="badge closed">Closed</span>}
+                        <div className="mobile-position-controls">
+                          <button type="button" className="btn secondary" aria-label={`Lots for ${position.symbol}`} aria-expanded={isExpanded} onClick={() => toggleExpandedRow(rowKey)}>
+                            {isExpanded ? "▴" : "▾"} Lots
+                          </button>
+                          {columns.actions && <button type="button" className="icon-button" aria-label={`Actions for ${position.symbol}`} onClick={() => setMobileActionRow(row)} disabled={mutating}>⋯</button>}
+                        </div>
                       </td>
                     )}
-                    {columns.name && <td role="cell" data-field="name" data-label="Name">{position.display_name || position.long_name || "—"}</td>}
+                    {columns.name && <td>{position.display_name || position.long_name || "—"}</td>}
                     {columns.purchaseDate && (
-                      <td role="cell" data-field="purchaseDate" data-label="Bought">{formatDate(position.purchase_date ?? position.created_at ?? null)}</td>
+                      <td>{formatDate(position.purchase_date ?? position.created_at ?? null)}</td>
                     )}
-                    {columns.quantity && <td role="cell" data-field="quantity" data-label="Qty">{formatQuantity(row.quantity)}</td>}
-                    {columns.cost && <td role="cell" data-field="cost" data-label="Cost">{formatCurrency(row.cost, currency)}</td>}
+                    {columns.quantity && <td>{formatQuantity(row.quantity)}</td>}
+                    {columns.cost && <td>{formatCurrency(row.cost, currency)}</td>}
                     {columns.stop && (
-                      <td role="cell" data-field="stop" data-label="Stop">
+                      <td>
                         <div className="stop-cell">
                           <span>{formatCurrency(row.stopPrice, currency)}</span>
                           <button
@@ -697,19 +689,19 @@ export function PositionsTable({
                         </div>
                       </td>
                     )}
-                    {columns.current && <td role="cell" data-field="current" data-label="Current">{formatCurrency(row.effectivePrice, currency)}</td>}
-                    {columns.invest && <td role="cell" data-field="invest" data-label="Invest">{formatCurrency(row.invested, currency)}</td>}
+                    {columns.current && <td>{formatCurrency(row.effectivePrice, currency)}</td>}
+                    {columns.invest && <td>{formatCurrency(row.invested, currency)}</td>}
                     {columns.value && (
-                      <td role="cell" data-field="value" data-label="Value">{closed ? "—" : formatCurrency(row.currentValue, currency)}</td>
+                      <td>{closed ? "—" : formatCurrency(row.currentValue, currency)}</td>
                     )}
                     {columns.pnl && (
-                      <td role="cell" data-field="pnl" data-label="P/L">
+                      <td>
                         <span style={pnlStyle}>{formatCurrency(row.pnlValue, currency)}</span>
                       </td>
                     )}
-                    {columns.pnlPct && <td role="cell" data-field="pnlPct" data-label="P/L %">{formatSignedPercent(row.pnlPercent)}</td>}
+                    {columns.pnlPct && <td>{formatSignedPercent(row.pnlPercent)}</td>}
                     {columns.intradayAbs && (
-                      <td role="cell" data-field="intradayAbs" data-label="Today P/L"
+                      <td
                         className={classNames({
                           "pos-green": (row.intradayAbs ?? 0) > 0,
                           "pos-red": (row.intradayAbs ?? 0) < 0,
@@ -721,7 +713,7 @@ export function PositionsTable({
                       </td>
                     )}
                     {columns.intradayPct && (
-                      <td role="cell" data-field="intradayPct" data-label="Today %">
+                      <td>
                         {row.intradayPercent === null ? (
                           "—"
                         ) : (
@@ -730,7 +722,7 @@ export function PositionsTable({
                       </td>
                     )}
                     {columns.tenDayPct && (
-                      <td role="cell" data-field="tenDayPct" data-label="10D %">
+                      <td>
                         {row.tenDayPercent === null ? (
                           "—"
                         ) : (
@@ -739,7 +731,7 @@ export function PositionsTable({
                       </td>
                     )}
                     {columns.oneYearPct && (
-                      <td role="cell" data-field="oneYearPct" data-label="1Y %">
+                      <td>
                         {row.oneYearPercent === null ? (
                           "—"
                         ) : (
@@ -748,7 +740,7 @@ export function PositionsTable({
                       </td>
                     )}
                   {columns.indicator && (
-                    <td role="cell" data-field="indicator" data-label="Indicator">
+                    <td>
                       {indicator.disabled ? null : (
                         <>
                           <button
@@ -791,7 +783,7 @@ export function PositionsTable({
                     </td>
                   )}
                     {columns.tags && (
-                      <td role="cell" data-field="tags" data-label="Tags">
+                      <td>
                         {position.tags.map((tag) => (
                           <span key={tag} className="tag-chip">
                             {tag}
@@ -800,7 +792,7 @@ export function PositionsTable({
                       </td>
                     )}
                     {columns.actions && (
-                      <td role="cell" data-field="actions" data-label="Actions">
+                      <td>
                         <div style={{ display: "flex", gap: 8 }}>
                           {!closed && row.quantity > 0 && <button
                             type="button" className="btn secondary"
@@ -830,11 +822,6 @@ export function PositionsTable({
                         </div>
                       </td>
                     )}
-                    <td role="cell" className="mobile-only position-expand">
-                      <button type="button" className="btn secondary" aria-expanded={isExpanded} onClick={() => toggleExpandedRow(rowKey)}>
-                        {isExpanded ? "Hide details & lots" : "Details & lots"}
-                      </button>
-                    </td>
                   </tr>
                   {isExpanded &&
                     purchaseLots.map((lot, index) => {
@@ -874,23 +861,23 @@ export function PositionsTable({
                       const lotKey = lot.id ?? `${rowKey}-lot-${index}`;
 
                       return (
-                        <tr role="row" className="position-lot-row" key={lotKey}>
+                        <tr className="position-lot-row" key={lotKey}>
                           {columns.symbol && (
-                            <td role="cell" data-field="symbol" data-label="Symbol">
+                            <td>
                               <span className="lot-label">Achat {index + 1}</span>
                               {lotClosed && <span className="badge closed">Sold</span>}
                             </td>
                           )}
                           {columns.name && (
-                            <td role="cell" data-field="name" data-label="Name" className="lot-muted-cell">
+                            <td className="lot-muted-cell">
                               {lotClosed ? `Sold ${formatDate(lot.closing_date ?? null)}` : "Lot"}
                             </td>
                           )}
-                          {columns.purchaseDate && <td role="cell" data-field="purchaseDate" data-label="Bought">{formatDate(lot.purchase_date ?? null)}</td>}
-                          {columns.quantity && <td role="cell" data-field="quantity" data-label="Qty">{formatQuantity(quantity, 6)}</td>}
-                          {columns.cost && <td role="cell" data-field="cost" data-label="Cost">{formatCurrency(costPrice, currency)}</td>}
+                          {columns.purchaseDate && <td>{formatDate(lot.purchase_date ?? null)}</td>}
+                          {columns.quantity && <td>{formatQuantity(quantity, 6)}</td>}
+                          {columns.cost && <td>{formatCurrency(costPrice, currency)}</td>}
                           {columns.stop && !lotClosed && (
-                            <td role="cell" data-field="stop" data-label="Stop">
+                            <td>
                               <div className="stop-cell">
                                 <span>{formatCurrency(stopPrice, currency)}</span>
                                 <button
@@ -923,20 +910,20 @@ export function PositionsTable({
                               </div>
                             </td>
                           )}
-                          {columns.stop && lotClosed && <td role="cell" data-field="stop" data-label="Stop" className="lot-muted-cell">Sold</td>}
-                          {columns.current && <td role="cell" data-field="current" data-label="Current">{formatCurrency(effectiveLotPrice, currency)}</td>}
-                          {columns.invest && <td role="cell" data-field="invest" data-label="Invest">{formatCurrency(invested, currency)}</td>}
+                          {columns.stop && lotClosed && <td className="lot-muted-cell">Sold</td>}
+                          {columns.current && <td>{formatCurrency(effectiveLotPrice, currency)}</td>}
+                          {columns.invest && <td>{formatCurrency(invested, currency)}</td>}
                           {columns.value && (
-                            <td role="cell" data-field="value" data-label="Value">{lotClosed ? "—" : formatCurrency(currentValue, currency)}</td>
+                            <td>{lotClosed ? "—" : formatCurrency(currentValue, currency)}</td>
                           )}
                           {columns.pnl && (
-                            <td role="cell" data-field="pnl" data-label="P/L">
+                            <td>
                               <span style={lotPnlStyle}>{formatCurrency(pnlValue, currency)}</span>
                             </td>
                           )}
-                          {columns.pnlPct && <td role="cell" data-field="pnlPct" data-label="P/L %">{formatSignedPercent(pnlPercent)}</td>}
+                          {columns.pnlPct && <td>{formatSignedPercent(pnlPercent)}</td>}
                           {columns.intradayAbs && (
-                            <td role="cell" data-field="intradayAbs" data-label="Today P/L"
+                            <td
                               className={classNames({
                                 "pos-green": (intradayAbs ?? 0) > 0,
                                 "pos-red": (intradayAbs ?? 0) < 0,
@@ -945,12 +932,12 @@ export function PositionsTable({
                               {intradayAbs === null ? "—" : formatCurrency(intradayAbs, currency)}
                             </td>
                           )}
-                          {columns.intradayPct && <td role="cell" data-field="intradayPct" data-label="Today %" className="lot-muted-cell" />}
-                          {columns.tenDayPct && <td role="cell" data-field="tenDayPct" data-label="10D %" className="lot-muted-cell" />}
-                          {columns.oneYearPct && <td role="cell" data-field="oneYearPct" data-label="1Y %" className="lot-muted-cell" />}
-                          {columns.indicator && <td role="cell" data-field="indicator" data-label="Indicator" className="lot-muted-cell">—</td>}
-                          {columns.tags && <td role="cell" data-field="tags" data-label="Tags" className="lot-muted-cell">—</td>}
-                          {columns.actions && <td role="cell" data-field="actions" data-label="Actions" />}
+                          {columns.intradayPct && <td className="lot-muted-cell" />}
+                          {columns.tenDayPct && <td className="lot-muted-cell" />}
+                          {columns.oneYearPct && <td className="lot-muted-cell" />}
+                          {columns.indicator && <td className="lot-muted-cell">—</td>}
+                          {columns.tags && <td className="lot-muted-cell">—</td>}
+                          {columns.actions && <td />}
                         </tr>
                       );
                     })}
@@ -962,6 +949,21 @@ export function PositionsTable({
         </div>
       </div>
       {indicatorModal}
+      {mobileActionRow && (
+        <div className="overlay" onClick={() => setMobileActionRow(null)}>
+          <div className="modal mobile-position-action-modal" role="dialog" aria-modal="true" aria-labelledby="mobile-actions-title" onClick={(event) => event.stopPropagation()}>
+            <div className="section-header">
+              <h3 id="mobile-actions-title">{mobileActionRow.position.symbol}</h3>
+              <button type="button" className="btn ghost" onClick={() => setMobileActionRow(null)}>Close</button>
+            </div>
+            <div className="mobile-position-action-buttons">
+              {!mobileActionRow.isClosed && mobileActionRow.quantity > 0 && <button type="button" className="btn secondary" onClick={() => { const position = mobileActionRow.position; setMobileActionRow(null); onSell(position); }}>Vendre</button>}
+              <button type="button" className="btn" onClick={() => { const position = mobileActionRow.position; setMobileActionRow(null); onEdit(position); }}>Edit position</button>
+              <button type="button" className="btn secondary" disabled={deletingId === mobileActionRow.position.id} onClick={() => { const position = mobileActionRow.position; setMobileActionRow(null); onDelete(position); }}>Delete position</button>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }
