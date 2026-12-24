@@ -520,9 +520,9 @@ export function PositionsTable({
             </label>
           </div>
         </details>
-        <p className="mobile-scroll-hint">Swipe horizontally to see all columns.</p>
+        <p className="mobile-scroll-hint">Tap a position to see its lots and actions. Swipe to see all columns.</p>
         <div className="mobile-table-scroll" style={{ overflowX: "auto" }}>
-          <table className={classNames("table positions-table", { "mobile-sticky-first": columns.symbol })}>
+          <table className="table positions-table">
             <thead>
               <tr>
                 {columnMeta
@@ -649,12 +649,6 @@ export function PositionsTable({
                           </div>
                         )}
                         {closed && <span className="badge closed">Closed</span>}
-                        <div className="mobile-position-controls">
-                          <button type="button" className="btn secondary" aria-label={`Lots for ${position.symbol}`} aria-expanded={isExpanded} onClick={() => toggleExpandedRow(rowKey)}>
-                            {isExpanded ? "▴" : "▾"} Lots
-                          </button>
-                          {columns.actions && <button type="button" className="icon-button" aria-label={`Actions for ${position.symbol}`} onClick={() => setMobileActionRow(row)} disabled={mutating}>⋯</button>}
-                        </div>
                       </td>
                     )}
                     {columns.name && <td>{position.display_name || position.long_name || "—"}</td>}
@@ -823,6 +817,23 @@ export function PositionsTable({
                       </td>
                     )}
                   </tr>
+                  {isExpanded && columns.actions && (
+                    <tr className="mobile-position-detail-actions">
+                      <td colSpan={Math.max(1, Object.values(columns).filter(Boolean).length)}>
+                        <div className="mobile-position-detail-toolbar">
+                          <button
+                            type="button"
+                            className="btn secondary"
+                            aria-label={`Actions for ${position.symbol}`}
+                            onClick={() => setMobileActionRow(row)}
+                            disabled={mutating}
+                          >
+                            Actions · {position.symbol}
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  )}
                   {isExpanded &&
                     purchaseLots.map((lot, index) => {
                       const quantity = Number(lot.quantity);

@@ -1354,7 +1354,7 @@ button {
 
 
 /* Preserve the original comparison tables on phones, with accessible touch controls. */
-.mobile-only, .mobile-nav, .mobile-scroll-hint, .mobile-position-controls, .pie-legend-percent { display: none; }
+.mobile-only, .mobile-nav, .mobile-scroll-hint, .mobile-position-detail-actions, .pie-legend-percent { display: none; }
 .lot-mobile-field { display: contents; }
 .portfolio-overview { display: contents; }
 
@@ -1388,21 +1388,14 @@ button {
   .totals-layout { gap: 8px; }
   .mobile-scroll-hint { display: block; color: #64748b; font-size: 12px; margin: 0 0 8px; }
   .mobile-table-scroll { width: 100%; max-width: 100%; -webkit-overflow-scrolling: touch; }
-  .mobile-table-scroll .table { width: max-content; min-width: 100%; }
-  .mobile-table-scroll .table thead tr th { padding: 8px 10px; }
-  .mobile-table-scroll .table tbody tr td { padding: 8px 10px; white-space: nowrap; overflow-wrap: normal; }
-  .mobile-table-scroll .table .table-header-btn { min-height: 44px; }
-  .mobile-table-scroll .table.mobile-sticky-first th:first-child,
-  .mobile-table-scroll .table.mobile-sticky-first td:first-child {
-    position: sticky; left: 0; z-index: 2; background: white; box-shadow: 1px 0 0 #e2e8f0;
-    max-width: 140px; white-space: normal; overflow-wrap: anywhere;
-  }
-  .mobile-table-scroll .table.mobile-sticky-first .position-lot-row td:first-child,
-  .mobile-table-scroll .table.mobile-sticky-first .position-row--expanded td:first-child { background: #f8fafc; }
-  .mobile-table-scroll .tag-summary-table td:first-child .btn { max-width: 130px; overflow-wrap: anywhere; }
-  .mobile-position-controls { display: flex; align-items: center; gap: 4px; margin-top: 6px; }
-  .mobile-position-controls .btn { font-size: 12px; padding: 6px; min-height: 44px; }
-  .mobile-position-controls .icon-button { min-width: 44px; width: 44px; flex-shrink: 0; }
+  /* Keep the pre-mobile table proportions, no repeated controls or sticky symbols. */
+  .mobile-table-scroll .positions-table { width: 100%; }
+  .mobile-table-scroll .positions-table td { overflow-wrap: normal; }
+  .mobile-table-scroll .positions-table .table-header-btn { min-height: 36px; }
+  .mobile-table-scroll .tag-summary-table { width: 100%; }
+  .mobile-position-detail-actions { display: table-row; }
+  .table tbody tr.mobile-position-detail-actions td { background: #f8fafc; padding: 4px 12px; }
+  .mobile-position-detail-toolbar { position: sticky; left: 12px; width: max-content; }
   .mobile-position-action-buttons { display: grid; gap: 10px; }
   .mobile-table-scroll .forum-popover { display: none; }
   .portfolio-mix-card .chart-container { height: 320px !important; }

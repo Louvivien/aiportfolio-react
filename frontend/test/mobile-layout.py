@@ -47,9 +47,11 @@ with sync_playwright() as pw:
             scroll=page.locator(".positions-table").locator("..")
             assert scroll.evaluate("(e)=>e.scrollWidth>e.clientWidth")
             scroll.evaluate("(e)=>e.scrollLeft=600")
-            assert page.locator(".position-row td").first.evaluate("(e)=>getComputedStyle(e).position")=="sticky"
+            assert page.locator(".position-row td").first.evaluate("(e)=>getComputedStyle(e).position")!="sticky"
             scroll.evaluate("(e)=>e.scrollLeft=0")
-            page.get_by_role("button",name="Lots for TEST.PA").click()
+            assert page.locator(".mobile-position-detail-actions").count()==0
+            # Tap a non-link cell, as in the original table.
+            page.locator(".position-row").filter(has_text="TEST.PA").locator("td").nth(1).click()
             assert page.locator(".position-lot-row").count()==2
             check(page,f"{width} expanded")
             page.get_by_role("button",name="Symbol",exact=True).click()
@@ -83,9 +85,22 @@ with sync_playwright() as pw:
             assert legend.last.evaluate("(e)=>e.scrollWidth<=e.clientWidth+1")
             assert page.locator(".tag-summary-table thead").is_visible()
             check(page,f"{width} complete legend")
+            # Match the user's screenshot: only symbol, gain and intraday,
+            # with no huge per-row controls or sticky column.
+            page.evaluate("""() => localStorage.setItem('aiportfolio:positionsColumns', JSON.stringify(Object.fromEntries(['symbol','name','purchaseDate','quantity','cost','stop','current','invest','value','pnl','pnlPct','intradayAbs','intradayPct','tenDayPct','oneYearPct','indicator','tags','actions'].map(k => [k, ['symbol','pnl','intradayPct'].includes(k)]))))""")
+            page.reload()
+            page.locator(".position-row").first.wait_for()
+            compact=page.locator(".position-row").first
+            assert compact.locator("td").count()==3
+            assert compact.bounding_box()["height"]<65,compact.bounding_box()
+            assert compact.locator("button").count()==0
+            check(page,f"{width} compact")
+            if width==390:
+                page.locator(".positions-table").screenshot(path="/tmp/portfolio-compact.png")
+
         else:
             assert page.locator(".positions-table thead").is_visible()
-            assert page.locator(".mobile-position-controls").first.is_hidden()
+            assert page.locator(".mobile-position-detail-actions").count()==0
             assert page.locator(".pie-legend-percent").first.is_hidden()
         assert not errors,errors
         context.close()

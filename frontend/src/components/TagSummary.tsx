@@ -199,7 +199,7 @@ export function TagSummary({
 
           <p className="mobile-scroll-hint">Swipe horizontally to see all columns.</p>
           <div className="mobile-table-scroll" style={{ overflowX: "auto" }}>
-            <table className="table tag-summary-table mobile-sticky-first">
+            <table className="table tag-summary-table">
               <thead>
                 <tr>
                   <th>Tag</th>
