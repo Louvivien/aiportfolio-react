@@ -690,7 +690,7 @@ export function EditPositionModal({
                   quantity !== null && costPrice !== null ? quantity * costPrice : null;
                 return (
                   <div className="purchase-lots-row" key={lot.key}>
-                    <input
+                    <label className="lot-mobile-field"><span className="mobile-only">Date</span><input
                       type="date"
                       value={lot.purchaseDate}
                       max={today}
@@ -699,8 +699,8 @@ export function EditPositionModal({
                       }
                       disabled={loading}
                       aria-label={`Purchase lot ${index + 1} date`}
-                    />
-                    <input
+                    /></label>
+                    <label className="lot-mobile-field"><span className="mobile-only">Quantity</span><input
                       type="text"
                       inputMode="decimal"
                       value={lot.quantity}
@@ -709,8 +709,8 @@ export function EditPositionModal({
                       }
                       disabled={loading}
                       aria-label={`Purchase lot ${index + 1} quantity`}
-                    />
-                    <input
+                    /></label>
+                    <label className="lot-mobile-field"><span className="mobile-only">Cost price</span><input
                       type="text"
                       inputMode="decimal"
                       value={lot.costPrice}
@@ -719,11 +719,11 @@ export function EditPositionModal({
                       }
                       disabled={loading}
                       aria-label={`Purchase lot ${index + 1} cost price`}
-                    />
-                    <div className="purchase-lots-amount">
+                    /></label>
+                    <div className="purchase-lots-amount"><span className="mobile-only">Amount: </span>
                       {formatCurrency(amount, currency)}
                     </div>
-                    <label className="purchase-lot-sold-toggle">
+                    <label className="purchase-lot-sold-toggle"><span className="mobile-only">Sold</span>
                       <input
                         type="checkbox"
                         checked={lot.isClosed}
@@ -732,7 +732,7 @@ export function EditPositionModal({
                         aria-label={`Mark purchase lot ${index + 1} as sold`}
                       />
                     </label>
-                    <input
+                    <label className="lot-mobile-field"><span className="mobile-only">Sale price</span><input
                       type="text"
                       inputMode="decimal"
                       value={lot.closingPrice}
@@ -741,8 +741,8 @@ export function EditPositionModal({
                       }
                       disabled={loading || !lot.isClosed}
                       aria-label={`Purchase lot ${index + 1} sale price`}
-                    />
-                    <input
+                    /></label>
+                    <label className="lot-mobile-field"><span className="mobile-only">Sale date</span><input
                       type="date"
                       value={lot.closingDate}
                       max={today}
@@ -751,7 +751,7 @@ export function EditPositionModal({
                       }
                       disabled={loading || !lot.isClosed}
                       aria-label={`Purchase lot ${index + 1} sale date`}
-                    />
+                    /></label>
                     <button
                       type="button"
                       className={classNames("stop-check-btn", {
@@ -766,7 +766,7 @@ export function EditPositionModal({
                       }
                       title={lot.stopLossSet ? "Stop set" : "Stop not set"}
                     >
-                      <span aria-hidden="true">✓</span>
+                      <span aria-hidden="true">✓</span><span className="mobile-only"> Stop</span>
                     </button>
                     <button
                       type="button"
@@ -776,7 +776,7 @@ export function EditPositionModal({
                       aria-label={`Remove purchase lot ${index + 1}`}
                       title="Remove lot"
                     >
-                      ×
+                      ×<span className="mobile-only"> Remove lot</span>
                     </button>
                   </div>
                 );

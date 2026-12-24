@@ -488,6 +488,12 @@ function App() {
           React-based dashboard for tracking positions, tags, and performance over time.
         </p>
       </header>
+      <nav className="mobile-nav" aria-label="Portfolio sections">
+        <a href="#portfolio-totals">Totals</a>
+        <a href="#portfolio-positions">Positions</a>
+        <a href="#portfolio-tags">Tags</a>
+        <a href="#portfolio-add">Add position</a>
+      </nav>
 
       {error && (
         <div className="card" style={{ borderLeft: "4px solid #dc2626" }}>
@@ -512,44 +518,50 @@ function App() {
         </div>
       )}
 
-      <TagSummary
-        rows={tagSummary}
-        activeFilter={filterTag}
-        onFilter={setFilterTag}
-        onOpenTimeseries={openTimeseries}
-        totalMarketValueOpen={portfolioTotals.totals.totalMarketValueOpen}
-      />
-
-      <TotalsPanel totals={portfolioTotals.totals}>
-        {!loading && <Performance2026Badge revision={positions.map((p) => `${p.id}:${p.updated_at}:${p.current_price}`).join("|")} />}
-      </TotalsPanel>
-
-      {loading ? (
-        <div className="card">
-          <div className="loading">Loading positions…</div>
+      <div className="portfolio-overview">
+        <div id="portfolio-tags">
+          <TagSummary
+            rows={tagSummary}
+            activeFilter={filterTag}
+            onFilter={setFilterTag}
+            onOpenTimeseries={openTimeseries}
+            totalMarketValueOpen={portfolioTotals.totals.totalMarketValueOpen}
+          />
         </div>
-      ) : (
-        <PositionsTable
-          rows={portfolioView.rows}
-          pnlRange={portfolioView.ranges.pnlRange}
-          intradayRange={portfolioView.ranges.intradayRange}
-          tenDayRange={portfolioView.ranges.tenDayRange}
-          oneYearRange={portfolioView.ranges.oneYearRange}
-          sortConfig={sortConfig}
-          onChangeSort={handleSortChange}
-          onResetSort={handleResetSort}
-          showClosed={showClosed}
-          onToggleShowClosed={setShowClosed}
-          onEdit={handleEdit}
-          onSell={(position) => { setSelling(position); setMutationError(null); setMutationSuccess(null); }}
-          onDelete={handleDelete}
-          onToggleStopSet={handleToggleStopSet}
-          onUpdatePurchaseLots={handleUpdatePurchaseLots}
-          mutating={mutating}
-          deletingId={deletingId}
-        />
-      )}
+        <div id="portfolio-totals">
+          <TotalsPanel totals={portfolioTotals.totals}>
+            {!loading && <Performance2026Badge revision={positions.map((p) => `${p.id}:${p.updated_at}:${p.current_price}`).join("|")} />}
+          </TotalsPanel>
+        </div>
+      </div>
 
+      <div id="portfolio-positions">
+        {loading ? (
+          <div className="card">
+            <div className="loading">Loading positions…</div>
+          </div>
+        ) : (
+          <PositionsTable
+            rows={portfolioView.rows}
+            pnlRange={portfolioView.ranges.pnlRange}
+            intradayRange={portfolioView.ranges.intradayRange}
+            tenDayRange={portfolioView.ranges.tenDayRange}
+            oneYearRange={portfolioView.ranges.oneYearRange}
+            sortConfig={sortConfig}
+            onChangeSort={handleSortChange}
+            onResetSort={handleResetSort}
+            showClosed={showClosed}
+            onToggleShowClosed={setShowClosed}
+            onEdit={handleEdit}
+            onSell={(position) => { setSelling(position); setMutationError(null); setMutationSuccess(null); }}
+            onDelete={handleDelete}
+            onToggleStopSet={handleToggleStopSet}
+            onUpdatePurchaseLots={handleUpdatePurchaseLots}
+            mutating={mutating}
+            deletingId={deletingId}
+          />
+        )}
+      </div>
       <PositionsPie rows={portfolioView.rows} />
       <PositionsPnLBar
         rows={portfolioView.rows}
@@ -559,12 +571,13 @@ function App() {
 
       <NewsAgendaPanel positions={positions} loading={loading} />
 
-      <AddPositionForm
-        onCreate={handleCreate}
-        loading={mutating}
-        tagSuggestions={tagSuggestions}
-      />
-
+      <div id="portfolio-add">
+        <AddPositionForm
+          onCreate={handleCreate}
+          loading={mutating}
+          tagSuggestions={tagSuggestions}
+        />
+      </div>
       <ExportPanel
         positions={portfolioTotals.rows}
         rawPositions={positions}

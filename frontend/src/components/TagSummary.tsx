@@ -198,8 +198,8 @@ export function TagSummary({
           </details>
 
           <div style={{ overflowX: "auto" }}>
-            <table className="table">
-              <thead>
+            <table className="table mobile-tag-table" role="table">
+              <thead role="rowgroup">
                 <tr>
                   <th>Tag</th>
                   {columns.marketValue && <th>Market Value</th>}
@@ -211,7 +211,7 @@ export function TagSummary({
                   {columns.chart && <th>Chart</th>}
                 </tr>
               </thead>
-              <tbody>
+              <tbody role="rowgroup">
                 {rows.map((row) => {
                   const intradayStyle =
                     row.intraday_change_pct === null
@@ -239,8 +239,8 @@ export function TagSummary({
                         );
 
                   return (
-                    <tr key={row.tag}>
-                      <td>
+                    <tr role="row" key={row.tag}>
+                      <td role="cell" data-label="Tag">
                         <button
                           type="button"
                           className="btn secondary"
@@ -252,10 +252,10 @@ export function TagSummary({
                         </button>
                       </td>
                       {columns.marketValue && (
-                        <td>{formatCurrency(row.total_market_value, "EUR")}{partial(row, 'market_value')}</td>
+                        <td role="cell" data-label="Market value">{formatCurrency(row.total_market_value, "EUR")}{partial(row, 'market_value')}</td>
                       )}
                       {columns.allocation && (
-                        <td>
+                        <td role="cell" data-label="Allocation">
                           {totalMarketValueOpen && row.total_market_value !== null ? (
                             <span className="pill">
                               {formatNumber((row.total_market_value / totalMarketValueOpen) * 100)}%
@@ -266,10 +266,10 @@ export function TagSummary({
                         </td>
                       )}
                       {columns.unrealizedPl && (
-                        <td>{formatCurrency(row.total_unrealized_pl, "EUR")}{partial(row, 'unrealized_pl')}</td>
+                        <td role="cell" data-label="Unrealized P/L">{formatCurrency(row.total_unrealized_pl, "EUR")}{partial(row, 'unrealized_pl')}</td>
                       )}
                       {columns.intradayPct && (
-                        <td>
+                        <td role="cell" data-label="Today %">
                           {row.intraday_change_pct === null ? (
                             "—"
                           ) : (
@@ -281,7 +281,7 @@ export function TagSummary({
                         </td>
                       )}
                       {columns.tenDayPct && (
-                        <td>
+                        <td role="cell" data-label="10D %">
                           {row.change_10d_pct === null ? (
                             "—"
                           ) : (
@@ -291,7 +291,7 @@ export function TagSummary({
                         </td>
                       )}
                       {columns.oneYearPct && (
-                        <td>
+                        <td role="cell" data-label="1Y %">
                           {row.change_1y_pct === null ? (
                             "—"
                           ) : (
@@ -301,7 +301,7 @@ export function TagSummary({
                         </td>
                       )}
                       {columns.chart && (
-                        <td>
+                        <td role="cell" data-label="Chart">
                           <button
                             type="button"
                             className="icon-button"

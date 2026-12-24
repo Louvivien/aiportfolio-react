@@ -1351,3 +1351,105 @@ button {
     white-space: normal;
   }
 }
+
+
+/* Mobile keeps the same data, sorting and actions, but replaces wide tables
+   with readable cards. Desktop retains its existing dense comparison tables. */
+.mobile-only, .mobile-nav, .mobile-sort { display: none; }
+.lot-mobile-field { display: contents; }
+.portfolio-overview { display: contents; }
+
+@media (max-width: 760px) {
+  .app-shell { padding: 18px 12px 32px; min-width: 0; }
+  .app-shell > header { margin-bottom: 12px !important; }
+  .app-shell > header h1 { font-size: 24px; line-height: 1.2; margin: 0 0 8px; }
+  .app-shell > header p { font-size: 13px; margin: 0; }
+  .card { padding: 14px; margin-bottom: 14px; min-width: 0; border-radius: 14px; overflow-wrap: anywhere; }
+  .card h2 { font-size: 20px; }
+  .section-header { flex-wrap: wrap; gap: 10px; align-items: flex-start; }
+  .section-header > div { min-width: 0; flex-wrap: wrap; }
+  .grid.two, .form-grid, .totals-layout, .totals-secondary { grid-template-columns: minmax(0,1fr); }
+  .input-row, .form-grid > *, .grid > * { min-width: 0; }
+  .input-row input:not([type="checkbox"]), .input-row select, .input-row textarea { width: 100%; max-width: 100%; min-width: 0; }
+  input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 16px !important; max-width: 100%; }
+  .btn, .icon-button, .stop-check-btn, .annual-manage-link { min-height: 44px; }
+  .icon-button, .stop-check-btn { min-width: 44px; }
+  .btn { padding: 10px 14px; }
+  .checkbox-row { min-height: 40px; }
+  .checkbox-row input, .purchase-lot-sold-toggle input { flex-shrink: 0; width: 20px; height: 20px; }
+  .mobile-nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+  .mobile-nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 12px; color: #1d4ed8; background: #fff; border: 1px solid #dbeafe; border-radius: 10px; font-size: 13px; font-weight: 650; text-decoration: none; }
+  .portfolio-overview { display: flex; flex-direction: column; min-width: 0; }
+  #portfolio-totals { order: -1; min-width: 0; }
+  #portfolio-tags { min-width: 0; }
+  .totals-primary { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; }
+  .metric-card { min-width: 0; padding: 10px; }
+  .metric-card h4 { font-size: 11px; }
+  .metric-card p { font-size: clamp(15px,4vw,20px); }
+  .totals-layout { gap: 8px; }
+  .mobile-sort { display: grid; grid-template-columns: max-content minmax(0,1fr) 44px; align-items: center; gap: 8px; margin: 0 0 12px; font-size: 13px; }
+  .mobile-sort select { min-width: 0; padding: 10px 6px; border: 1px solid #d1d5db; border-radius: 8px; background: white; }
+  .mobile-sort .btn { padding: 6px; }
+  .mobile-position-table, .mobile-tag-table, .mobile-position-table tbody, .mobile-tag-table tbody { display: block; width: 100%; }
+  .mobile-position-table thead, .mobile-tag-table thead { display: none; }
+  .mobile-position-table tbody .position-row, .mobile-position-table tbody .position-lot-row, .mobile-tag-table tbody tr {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 10px; margin-bottom: 10px; padding: 10px; border: 1px solid #e2e8f0; border-radius: 12px; background: #fff;
+  }
+  .mobile-position-table tbody .position-row--expanded, .mobile-position-table tbody .position-lot-row { background: #f8fafc; }
+  .mobile-position-table tbody .position-lot-row { margin-left: 12px; border-left: 3px solid #93c5fd; }
+  .mobile-position-table tbody tr td, .mobile-tag-table tbody tr td { display: block; min-width: 0; padding: 4px 0; border: 0; white-space: normal; overflow-wrap: anywhere; font-size: 14px; }
+  .mobile-position-table td[data-label]::before, .mobile-tag-table td[data-label]::before {
+    content: attr(data-label); display: block; font-size: 11px; font-weight: 650; color: #64748b; line-height: 1.3; margin-bottom: 3px;
+  }
+  .mobile-position-table td[data-field="symbol"], .mobile-position-table td[data-field="name"],
+  .mobile-position-table td[data-field="indicator"], .mobile-position-table td[data-field="tags"],
+  .mobile-position-table td[data-field="actions"], .mobile-position-table .position-expand,
+  .mobile-tag-table td[data-label="Tag"] { grid-column: 1 / -1; }
+  .mobile-position-table td[data-field="symbol"] { font-size: 18px; font-weight: 700; }
+  .mobile-position-table td[data-field="name"] { font-size: 13px; color: #475569; }
+  .mobile-position-table td[data-field="symbol"]::before, .mobile-position-table td[data-field="name"]::before,
+  .mobile-position-table td[data-field="actions"]::before, .mobile-tag-table td[data-label="Tag"]::before { display: none; }
+  .mobile-position-table .position-row:not(.position-row--expanded) td[data-field]:not([data-field="symbol"]):not([data-field="name"]):not([data-field="value"]):not([data-field="pnl"]):not([data-field="pnlPct"]):not([data-field="intradayPct"]):not([data-field="actions"]) { display: none; }
+  .mobile-position-table .position-lot-row td:empty { display: none; }
+  .mobile-position-table .position-expand .btn { width: 100%; }
+  .mobile-position-table td[data-field="actions"] > div { flex-wrap: wrap; }
+  .mobile-position-table .lot-label { margin-left: 0; }
+  .mobile-position-table .stop-cell { flex-wrap: wrap; white-space: normal; }
+  .mobile-position-table .forum-popover { display: none; }
+  .indicator-pill, .indicator-pill-label { white-space: normal; max-width: 100%; }
+  .mobile-tag-table td[data-label="Tag"] .btn { width: 100%; text-align: left; }
+  .mobile-only { display: inline; }
+  .overlay { padding: 8px; align-items: center; }
+  .modal, .modal.modal-wide, .modal.modal-edit-position, .modal.sale-modal, .modal.annual-manager {
+    width: 100%; max-width: 100%; min-width: 0; padding: 14px; max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px);
+    overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; overflow-wrap: anywhere;
+  }
+  .purchase-lots-section { min-width: 0; padding: 8px; }
+  .purchase-lots-header, .purchase-lots-summary, .purchase-detail-header { flex-wrap: wrap; }
+  .purchase-lots-grid { min-width: 0; grid-template-columns: minmax(0,1fr); gap: 10px; }
+  .purchase-lots-grid-head { display: none; }
+  .purchase-lots-row { display: grid; min-width: 0; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 10px; padding: 10px; border: 1px solid #e2e8f0; border-radius: 10px; background: white; }
+  .lot-mobile-field { display: flex; flex-direction: column; min-width: 0; gap: 4px; font-size: 12px; color: #475569; }
+  .lot-mobile-field input { min-width: 0; width: 100%; min-height: 44px; }
+  .purchase-lots-amount, .purchase-lot-sold-toggle { align-self: center; font-size: 13px; }
+  .purchase-lot-sold-toggle { justify-content: flex-start; gap: 8px; }
+  .purchase-lots-row .stop-check-btn, .purchase-lots-row .purchase-lot-remove { width: auto; min-height: 44px; gap: 5px; font-size: 13px; }
+  .purchase-lots-row .purchase-lot-remove { color: #991b1b; }
+  .annual-heading { flex-wrap: wrap; }
+  .annual-manager form { align-items: stretch; }
+  .annual-manager label { max-width: 100%; min-width: 0; }
+  .annual-manager input:not([type="checkbox"]), .annual-manager select { width: 100%; min-width: 0; max-width: 100%; min-height: 44px; }
+  .annual-manager button { min-height: 44px; }
+  .annual-table, .table-scroll { max-width: 100%; }
+  .monthly-report-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); padding: 8px; gap: 8px; }
+  .monthly-report-metric strong { font-size: 16px; }
+  .monthly-report-actions { justify-content: flex-start; }
+  .chart-container { height: 280px; min-width: 0; }
+  .news-agenda-filter { max-width: 100%; }
+}
+@media (max-width: 360px) {
+  .app-shell { padding-inline: 8px; }
+  .card { padding: 10px; }
+  .purchase-lots-row { grid-template-columns: minmax(0,1fr); }
+}
