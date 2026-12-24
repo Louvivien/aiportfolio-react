@@ -26,12 +26,6 @@ export function TotalsPanel({ totals, currency = "EUR", children }: TotalsPanelP
       <div className="section-header">
         <h2>Totals</h2>
       </div>
-      {issues.length > 0 && (
-        <details style={{ marginBottom: 16 }}>
-          <summary>Some records are incomplete — see what is missing</summary>
-          <ul>{issues.map((issue) => <li key={issue}>{issue}</li>)}</ul>
-        </details>
-      )}
       <div className="totals-layout">
         <div className="totals-primary">
           <div className="metric-card">
@@ -77,6 +71,15 @@ export function TotalsPanel({ totals, currency = "EUR", children }: TotalsPanelP
         </span>
         {children}
       </div>
+      {issues.length > 0 && (
+        <details style={{ marginTop: 16, color: "#64748b", fontSize: 13 }}>
+          <summary style={{ cursor: "pointer", width: "fit-content" }}>Data details</summary>
+          <p>Daily performance may be unavailable before opening, on market holidays or when a quote has not arrived. Partial values exclude unavailable data.</p>
+          <ul style={{ maxHeight: 180, overflowY: "auto", paddingLeft: 22 }}>
+            {issues.map((issue) => <li key={issue}>{issue}</li>)}
+          </ul>
+        </details>
+      )}
     </div>
   );
 }
